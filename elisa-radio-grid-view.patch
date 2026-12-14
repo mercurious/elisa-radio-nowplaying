@@ -1,15 +1,13 @@
-diff -r es-orig/elisa-26.08.1/src/CMakeLists.txt es/elisa-26.08.1/src/CMakeLists.txt
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -343,6 +343,7 @@
+@@ -328,6 +328,7 @@
          qml/ContextView.qml
          qml/DataGridView.qml
          qml/DataTrackView.qml
 +        qml/RadioGridView.qml
          qml/DurationSlider.qml
          qml/ElisaMainWindow.qml
-         qml/FlatButtonWithToolTip.qml
-diff -r es-orig/elisa-26.08.1/src/qml/AbstractDataView.qml es/elisa-26.08.1/src/qml/AbstractDataView.qml
+         qml/ElisaActions.qml
 --- a/src/qml/AbstractDataView.qml
 +++ b/src/qml/AbstractDataView.qml
 @@ -39,6 +39,8 @@
@@ -30,7 +28,6 @@ diff -r es-orig/elisa-26.08.1/src/qml/AbstractDataView.qml es/elisa-26.08.1/src/
          visible: active && status === Loader.Ready
  
          sourceComponent: Kirigami.PlaceholderMessage {
-diff -r es-orig/elisa-26.08.1/src/qml/ContentView.qml es/elisa-26.08.1/src/qml/ContentView.qml
 --- a/src/qml/ContentView.qml
 +++ b/src/qml/ContentView.qml
 @@ -89,7 +89,7 @@
@@ -57,7 +54,7 @@ diff -r es-orig/elisa-26.08.1/src/qml/ContentView.qml es/elisa-26.08.1/src/qml/C
          }
  
          onSwitchContextView: (expectedDepth, mainTitle, imageUrl) => {
-@@ -328,6 +334,14 @@
+@@ -322,6 +328,14 @@
      }
  
      Component {
@@ -72,7 +69,6 @@ diff -r es-orig/elisa-26.08.1/src/qml/ContentView.qml es/elisa-26.08.1/src/qml/C
          id: albumContext
  
          ContextView {
-diff -r es-orig/elisa-26.08.1/src/qml/RadioGridView.qml es/elisa-26.08.1/src/qml/RadioGridView.qml
 --- a/src/qml/RadioGridView.qml
 +++ b/src/qml/RadioGridView.qml
 @@ -0,0 +1,667 @@

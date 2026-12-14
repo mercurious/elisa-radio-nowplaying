@@ -5,39 +5,45 @@ internet radio (tested with [SomaFM](https://somafm.com)), both in Elisa itself
 and in the Plasma media widget / lock screen — and play it at the source's
 native sample rate with no resampling or digital volume scaling.
 
-Built and tested on Fedora 44 (Asahi Remix, aarch64), Elisa 26.08.1, VLC 3.0.23.
+Built and tested on Fedora 45 (Asahi Remix, aarch64), Elisa 26.12.0,
+DragonMediaBackend 0.90.0.
 
-## Why stock Elisa doesn't show it
+## Elisa 26.12 and later: no more libVLC
 
-Three separate problems stack up:
+Elisa 26.12 dropped both its libVLC and Qt Multimedia backends
+(`audiowrapper_libvlc.cpp`, `audiowrapper_qtmultimedia.cpp`) and now plays
+everything through KDE's [DragonMediaBackend](https://invent.kde.org/libraries/dragon-media-backend)
+(FFmpeg decoding, native PipeWire/PulseAudio output). Dragon reads ICY
+"now playing" titles itself, so stock Elisa 26.12 already shows the current
+SomaFM track in its header. The rebuild is still needed for:
 
-1. **Fedora builds Elisa with the Qt Multimedia backend.** Only Elisa's libVLC
-   backend reads a stream's ICY "now playing" metadata
-   (`src/audiowrapper_libvlc.cpp`); the Qt Multimedia wrapper ignores it
-   entirely. There is no setting for this — it's a build-time choice, so the
-   package has to be rebuilt against `libvlc`.
-2. **VLC 3 only reads ICY titles over plain `http://`.** Its HTTPS access
-   module drops the metadata, so `https://ice1.somafm.com/...` plays but never
-   reports a track. SomaFM serves the same streams over `http://`.
-3. **Elisa's MPRIS interface doesn't refresh on in-place title changes.** Even
-   with libVLC, Elisa's own header updates but the Plasma widget keeps showing
-   the station name, because MPRIS metadata is only rebuilt when the track or
-   its duration changes. `elisa-mpris-radio-metadata.patch` fixes that for radio
-   entries only.
+1. **The Plasma media widget / lock screen.** Elisa's MPRIS interface only
+   rebuilds its metadata when the track or its duration changes, so the widget
+   can keep showing the station name after the song changes.
+   `elisa-mpris-radio-metadata.patch` refreshes it on in-place radio title
+   changes.
+2. **The Radio Stations grid** (`elisa-radio-grid-view.patch`, see below).
+
+The libVLC rebuild and `elisa-libvlc-pulse-output.patch` are gone. Dragon only
+passes the ICY `StreamTitle` on, so the widget shows title = `Artist - Song`
+with no artist line (VLC used to fill it with the station description).
+
+The 26.08 notes below about VLC (HTTPS, Ogg FLAC, WNYC jitter) describe why the
+URL fixes and relays exist; the relays still work with Dragon but haven't been
+re-tested without them.
 
 Bonus: SomaFM URLs of the form `groovesalad-256.mp3` return 404; the working
 form is `groovesalad-256-mp3`.
 
 ## Audio quality
 
-Once Elisa uses libVLC, three more things keep audio from reaching the DAC untouched:
+Three things can keep audio from reaching the DAC untouched:
 
-1. **Everything gets resampled to 48 kHz.** VLC's native PipeWire output doesn't
-   tell PipeWire the stream's sample rate, so a 44.1 kHz stream (SomaFM, CDs) is
-   resampled to the graph's default 48 kHz. VLC's PulseAudio output does
-   (`node.rate = 1/44100` via pipewire-pulse), and since PipeWire allows
-   44.1–192 kHz on Asahi, the DAC then switches to the track's native rate.
-   `elisa-libvlc-pulse-output.patch` makes Elisa pick the Pulse output.
+1. **Sample rate.** On 26.08, VLC's PipeWire output didn't tell PipeWire the
+   stream's rate, so 44.1 kHz streams were resampled to 48 kHz and a patch
+   switched VLC to its Pulse output. On 26.12, Dragon's own PipeWire sink opens
+   the stream at the source format (SomaFM: F32 stereo, 44100 Hz) and no patch
+   is involved; confirm the DAC follows with the `pw-top` check below.
 2. **The fallback resampler is mid-quality.** When resampling can't be avoided
    (another app holds the output at a different rate), PipeWire uses quality 4
    of 10. `pipewire/pipewire-pulse.conf.d/60-hifi-resample.conf` raises it to 10.
@@ -145,11 +151,10 @@ Other stations show their logo and description.
 
 | File | Purpose |
 | --- | --- |
-| `elisa-player.spec` | Fedora's spec with libVLC enabled, both patches, and a `.vlc` release tag |
-| `fedora-spec.diff` | The same changes as a diff against Fedora's `26.08.1-1` spec, for porting to new versions |
+| `elisa-player.spec` | Fedora's spec with both patches and a `.radio` release tag |
+| `fedora-spec.diff` | The same changes as a diff against Fedora's `26.12.0-1` spec, for porting to new versions |
 | `elisa-mpris-radio-metadata.patch` | Elisa patch: push radio title/artist changes to MPRIS |
 | `elisa-radio-grid-view.patch` | Elisa patch: Radio Stations as a resizable tile grid with live SomaFM now-playing and listener counts |
-| `elisa-libvlc-pulse-output.patch` | Elisa patch: use VLC's Pulse output so playback runs at the native sample rate |
 | `pipewire/pipewire-pulse.conf.d/60-hifi-resample.conf` | PipeWire drop-in: highest-quality resampler for the cases that still need one |
 | `build.sh` | Fetches the Fedora source RPM if needed and builds into `~/rpmbuild` |
 | `install.sh` | Installs the built RPM and version-locks it |
@@ -165,7 +170,7 @@ Other stations show their logo and description.
 One-time build dependencies:
 
 ```bash
-sudo dnf install rpm-build 'pkgconfig(libvlc)' && sudo dnf builddep elisa-player
+sudo dnf install rpm-build && sudo dnf builddep elisa-player
 ```
 
 Build, install, and fix the station URLs (quit Elisa first):
@@ -189,12 +194,13 @@ radios and won't show track changes.
 `install.sh` version-locks the package, so `dnf upgrade` won't replace it. To
 move to a new version:
 
-1. Update `Version:` and reset `Release:` to `1.vlc%{?dist}` in
+1. Update `Version:` and reset `Release:` to `1.radio%{?dist}` in
    `elisa-player.spec` — or take Fedora's new spec and apply `fedora-spec.diff`
    to it.
 2. `./build.sh && ./install.sh`
-3. If a patch no longer applies, check `src/mpris2/mediaplayer2player.cpp` or
-   `src/audiowrapper_libvlc.cpp` upstream; the fix may have landed or need refreshing.
+3. If a patch no longer applies, check `src/mpris2/mediaplayer2player.cpp`,
+   `src/qml/ContentView.qml` or `src/qml/AbstractDataView.qml` upstream; the fix
+   may have landed or need refreshing.
 
 ## Undo
 
@@ -219,9 +225,9 @@ Radio URL backups are at `~/.local/share/elisa/elisaDatabase.db.bak-<date>`.
 ## Notes
 
 - Plasma shows SomaFM tracks as title = `Artist - Song` (SomaFM sends one
-  string) and artist = the station's description.
-- Non-SomaFM stations saved with `https://` URLs have the same VLC limitation;
-  switch them to `http://` if the station supports it.
+  string) with no artist.
+- On 26.08 (VLC), stations saved with `https://` URLs showed no track; Dragon
+  reads ICY titles over HTTPS too.
 - Building needs ~1.3 GB RAM at 4 jobs; `build.sh` caps parallelism for 8 GB machines.
 
 ## License

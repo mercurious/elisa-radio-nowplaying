@@ -1,9 +1,9 @@
 #!/bin/bash
-# Rebuild Fedora's elisa-player with the libVLC backend and this repo's patches.
+# Rebuild Fedora's elisa-player with this repo's patches.
 # Fetches the matching Fedora source RPM into ~/rpmbuild if needed, then builds
-# with this repo's spec and patches. Output: ~/rpmbuild/RPMS/<arch>/elisa-player-*.vlc.*.rpm
+# with this repo's spec and patches. Output: ~/rpmbuild/RPMS/<arch>/elisa-player-*.radio.*.rpm
 #
-# Build deps (once): sudo dnf install rpm-build 'pkgconfig(libvlc)' && sudo dnf builddep elisa-player
+# Build deps (once): sudo dnf install rpm-build && sudo dnf builddep elisa-player
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

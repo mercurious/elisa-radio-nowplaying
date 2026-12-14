@@ -5,8 +5,8 @@
 ExcludeArch: %{ix86}
 
 Name:       elisa-player
-Version:    26.08.1
-Release:    3.vlc%{?dist}
+Version:    26.12.0
+Release:    1.radio%{?dist}
 Summary:    Elisa music player
 
 # Main program LGPLv3+
@@ -19,10 +19,8 @@ Source0: https://download.kde.org/%{stable_kf6}/release-service/%{version}/src/e
 
 # Local: push radio "now playing" title/artist changes to MPRIS (Plasma media widget)
 Patch0:  elisa-mpris-radio-metadata.patch
-# Local: use VLC's PulseAudio output so PipeWire plays at the track's native sample rate
-Patch1:  elisa-libvlc-pulse-output.patch
 # Local: Radio Stations as a resizable tile grid with live SomaFM now-playing and listener counts
-Patch2:  elisa-radio-grid-view.patch
+Patch1:  elisa-radio-grid-view.patch
 
 BuildRequires:  gcc-c++
 BuildRequires:  cmake
@@ -63,14 +61,9 @@ BuildRequires:  cmake(KF6DBusAddons)
 BuildRequires:  cmake(KF6KIO)
 BuildRequires:  cmake(KF6QQC2DesktopStyle)
 
-# libVLC playback backend: needed for radio stream "now playing" (ICY) metadata
-BuildRequires:  pkgconfig(libvlc)
+BuildRequires:  cmake(DragonMediaBackend)
 
 Requires:       hicolor-icon-theme
-# libVLC loads these as plugins at runtime (http access, mp3 decoding, audio output)
-Requires:       vlc-plugins-base%{?_isa}
-Requires:       vlc-plugin-pulseaudio%{?_isa}
-Recommends:     vlc-plugin-ffmpeg%{?_isa}
 Requires:       dbus-common
 # QML module dependencies
 Requires:       kf6-kirigami%{?_isa}
@@ -107,16 +100,37 @@ appstream-util validate-relax --nonet %{buildroot}%{_kf6_metainfodir}/org.kde.el
 %{_kf6_datadir}/qlogging-categories6/elisa.categories
 %{_kf6_metainfodir}/org.kde.elisa.appdata.xml
 %{_kf6_libdir}/elisa/
+%{_kf6_datadir}/config.kcfg/elisa_core.kcfg
 
 %changelog
-* Sat Sep 26 2026 mercurious <dutch.money@gmail.com> - 26.08.1-3.vlc
-- Use VLC's PulseAudio output so PipeWire runs the DAC at the native sample rate
+* Mon Dec 14 2026 mercurious <96538+mercurious@users.noreply.github.com> - 26.12.0-1.radio
+- Port the MPRIS radio metadata and Radio Stations grid patches to 26.12.0;
+  Elisa now plays through DragonMediaBackend, so the libVLC backend and its
+  PulseAudio-output patch are gone
 
-* Sat Sep 26 2026 mercurious <dutch.money@gmail.com> - 26.08.1-2.vlc
-- Update MPRIS metadata when a radio stream's now-playing title changes
+* Wed Dec 09 2026 Steve Cossette <farchord@gmail.com> - 26.12.0-1
+- 26.12.0
 
-* Sat Sep 26 2026 mercurious <dutch.money@gmail.com> - 26.08.1-1.vlc
-- Local rebuild with the libVLC backend so internet radio shows artist/track
+* Fri Nov 27 2026 Steve Cossette <farchord@gmail.com> - 26.11.90-1
+- 26.11.90
+
+* Sun Nov 15 2026 Steve Cossette <farchord@gmail.com> - 26.11.80-1
+- 26.11.80
+
+* Thu Nov 12 2026 Steve Cossette <farchord@gmail.com> - 26.08.3-2
+- Bump release
+
+* Tue Nov 10 2026 Cristian Le <fedora@lecris.me> - 26.08.3-2
+- Backport fix for some m4a files not being able to be openned (kde#512323)
+
+* Sun Nov 08 2026 Steve Cossette <farchord@gmail.com> - 26.08.3-1
+- 26.08.3
+
+* Fri Oct 23 2026 Jan Grulich <jgrulich@redhat.com> - 26.08.2-2
+- Rebuild (qt6)
+
+* Thu Oct 08 2026 Steve Cossette <farchord@gmail.com> - 26.08.2-1
+- 26.08.2
 
 * Wed Sep 09 2026 Steve Cossette <farchord@gmail.com> - 26.08.1-1
 - 26.08.1
